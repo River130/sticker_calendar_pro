@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StickerCal Pro - 社内・個人統合版</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    .sticker-item {
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .sticker-item:hover { transform: scale(1.08); }
+    .sticker-selected {
+      outline: 3px solid #6366f1;
+      outline-offset: 2px;
+      background-color: #eef2ff;
+    }
+    .day-cell {
+      min-height: 96px;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    @media (min-width: 768px) {
+      .day-cell { min-height: 120px; }
+    }
+    .day-cell.drag-over {
+      background-color: #e0e7ff !important;
+      border-color: #6366f1 !important;
+    }
+    .placed-sticker {
+      transition: transform 0.15s ease;
+      cursor: pointer;
+    }
+    .placed-sticker:hover {
+      transform: scale(1.18) rotate(3deg);
+      z-index: 20;
+    }
+
+    /* ===== ダークファンタジー風テーマ（ダークモード） ===== */
+    body.theme-dark {
+      background-color: #0b0d14;
+      background-image:
+        radial-gradient(circle at 18% 12%, rgba(126, 34, 206, 0.16), transparent 42%),
+        radial-gradient(circle at 82% 88%, rgba(217, 119, 6, 0.12), transparent 45%),
+        radial-gradient(circle at 50% 50%, rgba(15, 23, 42, 0.9), #07090e 100%);
+      background-attachment: fixed;
+      color: #f1f5f9;
+    }
+    body.theme-dark header {
+      background-color: rgba(15, 19, 30, 0.88) !important;
+      backdrop-filter: blur(10px);
+      border-color: rgba(212, 175, 55, 0.28) !important;
+    }
+    body.theme-dark .bg-white { background-color: rgba(19, 23, 36, 0.92) !important; }
+    body.theme-dark .bg-slate-50,
+    body.theme-dark .bg-slate-50\/70 { background-color: rgba(12, 15, 24, 0.92) !important; }
+    body.theme-dark .bg-slate-100 { background-color: rgba(30, 36, 54, 0.95) !important; }
+    body.theme-dark .bg-slate-200 { background-color: rgba(212, 175, 55, 0.2) !important; }
+    body.theme-dark .border-slate-200,
+    body.theme-dark .border-slate-200\/80,
+    body.theme-dark .border-slate-100,
+    body.theme-dark .border-slate-300 { border-color: rgba(212, 175, 55, 0.24) !important; }
+    body.theme-dark .text-slate-900 { color: #f7e7ce !important; }
+    body.theme-dark .text-slate-700,
+    body.theme-dark .text-slate-600 { color: #cbd5e1 !important; }
+    body.theme-dark .text-slate-500,
+    body.theme-dark .text-slate-400 { color: #94a3b8 !important; }
+    body.theme-dark .day-cell { background-color: rgba(17, 21, 33, 0.95) !important; }
+    body.theme-dark .day-cell:hover { background-color: rgba(126, 34, 206, 0.16) !important; }
+    body.theme-dark .day-cell.drag-over {
+      background-color: rgba(212, 175, 55, 0.22) !important;
+      border-color: #d4af37 !important;
+    }
+    body.theme-dark .sticker-item {
+      background-color: rgba(26, 31, 48, 0.85) !important;
+      border-color: rgba(212, 175, 55, 0.22) !important;
+    }
+    body.theme-dark .sticker-item:hover {
+      background-color: rgba(39, 46, 70, 0.95) !important;
+      box-shadow: 0 0 12px rgba(212, 175, 55, 0.25);
+    }
+    body.theme-dark .sticker-selected {
+      outline: 3px solid #f59e0b;
+      background-color: rgba(120, 53, 15, 0.35) !important;
+    }
+    body.theme-dark textarea,
+    body.theme-dark input,
+    body.theme-dark select {
+      background-color: rgba(11, 14, 22, 0.95) !important;
+      color: #f8fafc !important;
+    }
+    body.theme-dark .placed-sticker img {
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.85));
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+      body, body.theme-dark {
+        background: #ffffff !important;
+        background-image: none !important;
+        color: #0f172a !important;
+      }
+      .day-cell { min-height: 110px; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ヘッダー -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 via-purple-600 to-amber-500 flex items-center justify-center text-white shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="3" y="4" width="18" height="18" rx="3" ry="3"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+            <circle cx="12" cy="16" r="2.2" fill="currentColor"></circle>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 leading-tight">StickerCal</h1>
+            <span class="px-1.5 py-0.5 text-[10px] font-extrabold rounded-md bg-gradient-to-r from-amber-500 to-indigo-600 text-white tracking-wider">PRO</span>
+          </div>
+          <p class="text-[11px] text-slate-500 hidden sm:block">River130 社内・個人統合版（GAS・URLパラメータ連携）</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button onclick="openIntegrationModal()" class="px-2.5 sm:px-3 py-2 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition flex items-center gap-1.5" title="GAS / URLパラメータ連携">
+          <span>🔗</span>
+          <span class="hidden sm:inline">連携・同期</span>
+        </button>
+        <button id="themeToggleBtn" onclick="toggleTheme()" class="px-2.5 sm:px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition flex items-center gap-1.5" title="テーマ切替">
+          <span id="themeToggleIcon">🕯️</span>
+          <span id="themeToggleLabel" class="hidden sm:inline">ダーク</span>
+        </button>
+        <button onclick="openBackupModal()" class="px-2.5 sm:px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"></path>
+          </svg>
+          <span class="hidden md:inline">保存・復元</span>
+        </button>
+        <button onclick="window.print()" class="px-2.5 sm:px-3 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-xl transition flex items-center gap-1.5 shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"></path>
+            <rect x="6" y="14" width="12" height="8"></rect>
+          </svg>
+          <span class="hidden md:inline">印刷 / PDF</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+    <!-- 左カラム：ステッカーパレット -->
+    <aside class="lg:col-span-3 flex flex-col gap-4 no-print order-2 lg:order-1">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col gap-3 sticky top-20">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+            <span>✨</span> ステッカーボックス
+          </h2>
+          <button id="clearSelectionBtn" onclick="clearSelectedSticker()" class="hidden text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 px-2 py-1 rounded-lg">
+            選択解除
+          </button>
+        </div>
+
+        <div id="selectedHint" class="text-xs text-slate-500 bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 leading-relaxed">
+          ステッカーを<strong class="text-slate-700">タップして選択</strong>し、日付を押すと貼れます（PCはD&D対応）。
+        </div>
+
+        <!-- 自作ステッカー（透過PNG）アップロード -->
+        <div class="pt-1">
+          <label class="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border-2 border-dashed border-indigo-300 bg-indigo-50/60 hover:bg-indigo-50 text-indigo-700 text-xs font-bold cursor-pointer transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M12 4v16m8-8H4"></path>
+            </svg>
+            <span>自作ステッカー追加 (PNG/JPG)</span>
+            <input type="file" id="customStickerUpload" accept="image/*" multiple class="hidden" onchange="handleCustomStickerUpload(event)">
+          </label>
+        </div>
+
+        <!-- カテゴリタブ -->
+        <div class="flex gap-1 overflow-x-auto pb-1">
+          <button onclick="switchStickerTab('all')" data-tab="all" class="sticker-tab px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-900 text-white whitespace-nowrap transition">すべて</button>
+          <button onclick="switchStickerTab('custom')" data-tab="custom" class="sticker-tab px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap transition">マイ画像</button>
+          <button onclick="switchStickerTab('work')" data-tab="work" class="sticker-tab px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap transition">業務・現場</button>
+          <button onclick="switchStickerTab('creative')" data-tab="creative" class="sticker-tab px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap transition">制作・音楽</button>
+          <button onclick="switchStickerTab('life')" data-tab="life" class="sticker-tab px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap transition">暮らし・気分</button>
+        </div>
+
+        <!-- ステッカーグリッド -->
+        <div id="stickerPalette" class="grid grid-cols-5 sm:grid-cols-6 lg:grid-cols-4 gap-2 max-h-[320px] overflow-y-auto p-1"></div>
+
+        <!-- ステッカーサイズ設定 -->
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+          <span class="text-[11px] font-semibold text-slate-600">貼るサイズ:</span>
+          <div class="flex gap-1">
+            <button onclick="setStickerSize('sm')" data-size="sm" class="size-btn px-2 py-1 text-[11px] rounded-lg font-bold bg-slate-100 text-slate-600">小</button>
+            <button onclick="setStickerSize('md')" data-size="md" class="size-btn px-2 py-1 text-[11px] rounded-lg font-bold bg-indigo-600 text-white">中</button>
+            <button onclick="setStickerSize('lg')" data-size="lg" class="size-btn px-2 py-1 text-[11px] rounded-lg font-bold bg-slate-100 text-slate-600">大</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 右カラム：月間カレンダー -->
+    <section class="lg:col-span-9 flex flex-col gap-3 order-1 lg:order-2">
+      <!-- カレンダー操作バー -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2 sm:gap-3">
+          <button onclick="changeMonth(-1)" class="p-2 rounded-xl hover:bg-slate-100 text-slate-600 transition" aria-label="前の月">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path d="M15 19l-7-7 7-7"></path>
+            </svg>
+          </button>
+          <h2 id="currentMonthLabel" class="text-lg sm:text-xl font-extrabold text-slate-900 min-w-[140px] text-center">2026年 12月</h2>
+          <button onclick="changeMonth(1)" class="p-2 rounded-xl hover:bg-slate-100 text-slate-600 transition" aria-label="次の月">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path d="M9 5l7 7-7 7"></path>
+            </svg>
+          </button>
+          <button onclick="goToToday()" class="ml-1 px-3 py-1.5 text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-xl transition no-print">
+            今日
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 text-xs text-slate-500 no-print">
+          <span class="inline-flex items-center gap-1 bg-slate-100 px-2.5 py-1 rounded-lg font-medium">
+            貼付中: <strong id="monthlyStickerCount" class="text-slate-900">0</strong> 枚
+          </span>
+          <button onclick="syncFromGAS(true)" id="quickSyncBtn" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-emerald-700 bg-emerald-50 hover:bg-emerald-100 font-bold transition" title="登録済みGASから今すぐ同期">
+            🔄 同期
+          </button>
+          <button onclick="confirmClearMonth()" class="px-2.5 py-1 rounded-lg text-rose-600 hover:bg-rose-50 font-semibold transition">
+            今月をクリア
+          </button>
+        </div>
+      </div>
+
+      <!-- カレンダー本体 -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="grid grid-cols-7 bg-slate-50 border-b border-slate-200 text-center text-[11px] sm:text-xs font-bold py-2.5">
+          <div class="text-rose-500">日</div>
+          <div class="text-slate-600">月</div>
+          <div class="text-slate-600">火</div>
+          <div class="text-slate-600">水</div>
+          <div class="text-slate-600">木</div>
+          <div class="text-slate-600">金</div>
+          <div class="text-blue-500">土</div>
+        </div>
+        <div id="calendarGrid" class="grid grid-cols-7 bg-slate-200 gap-[1px]"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 🔗 連携・同期モーダル（GAS読込 ＆ URLパラメータ生成） -->
+  <div id="integrationModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-1.5">🔗 外部アプリ連携・自動スタンプ（Pro）</h3>
+          <p class="text-[11px] text-slate-500">GASスプレッドシート同期 ＆ URLパラメータ1タップ連携</p>
+        </div>
+        <button onclick="closeIntegrationModal()" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto flex flex-col gap-5">
+        <!-- セクション1：GASスプレッドシート連携 -->
+        <div class="flex flex-col gap-2.5 p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-200/80">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-extrabold text-emerald-900">① GASスプレッドシートから実績を自動スタンプ</h4>
+            <span id="lastSyncLabel" class="text-[10px] text-emerald-700 font-semibold">未同期</span>
+          </div>
+          <p class="text-[11px] text-emerald-800/90 leading-relaxed">
+            『軽貨物 業務の記録簿』等のスプレッドシートに以下の <code>doGet</code> コードを追加し、発行されたウェブアプリURLを貼ると、稼働日やメモを自動でカレンダーにスタンプします。
+          </p>
+          <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec" class="w-full rounded-xl border border-emerald-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white">
+          <div class="flex flex-wrap gap-2">
+            <button onclick="saveGasUrl()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">URLを保存</button>
+            <button onclick="syncFromGAS(false)" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">🔄 今すぐ同期する</button>
+            <button onclick="copyGasDoGetCode()" class="px-3 py-2 rounded-xl bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold transition">📋 doGetコードをコピー</button>
+          </div>
+        </div>
+
+        <!-- セクション2：URLパラメータ連携ジェネレーター -->
+        <div class="flex flex-col gap-2.5 p-3.5 rounded-xl bg-indigo-50/60 border border-indigo-200/80">
+          <h4 class="text-xs font-extrabold text-indigo-900">② URLパラメータ連携（他アプリから1タップ記録）</h4>
+          <p class="text-[11px] text-indigo-800/90 leading-relaxed">
+            他アプリのボタンやリンクから以下のURLを開くだけで、指定した日付にステッカー＆メモが自動配置されます。
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-indigo-900 mb-1">日付</label>
+              <input type="date" id="paramDateInput" class="w-full rounded-lg border border-indigo-200 px-2.5 py-1.5 text-xs bg-white">
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-indigo-900 mb-1">ステッカー（絵文字）</label>
+              <select id="paramStickerInput" class="w-full rounded-lg border border-indigo-200 px-2.5 py-1.5 text-xs bg-white">
+                <option value="🚚">🚚 稼働・配達</option>
+                <option value="🛡️">🛡️ KYT安全教育完了</option>
+                <option value="📦">📦 配達完了</option>
+                <option value="💰">💰 入金・売上</option>
+                <option value="🎬">🎬 動画公開</option>
+                <option value="🎵">🎵 音楽リリース</option>
+                <option value="✅">✅ タスク完了</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-indigo-900 mb-1">自動入力メモ</label>
+            <input type="text" id="paramNoteInput" placeholder="例：稼働完了（120km / 売上¥22,000）" class="w-full rounded-lg border border-indigo-200 px-2.5 py-1.5 text-xs bg-white">
+          </div>
+          <div class="flex gap-2">
+            <button onclick="generateAndCopyParamUrl()" class="flex-1 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+              📋 連携URLを生成してコピー
+            </button>
+            <button onclick="testApplyParamLocally()" class="py-2 px-3 rounded-xl bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-300 text-xs font-bold transition">
+              テスト配置
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 日付詳細・予定編集モーダル -->
+  <div id="dayModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <div>
+          <h3 id="modalDateTitle" class="text-base font-extrabold text-slate-900">2026年12月20日</h3>
+          <p class="text-[11px] text-slate-500">予定メモ＆ステッカー管理</p>
+        </div>
+        <button onclick="closeDayModal()" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto flex flex-col gap-4">
+        <div>
+          <div class="text-xs font-bold text-slate-700 mb-2">この日のステッカー（タップで削除）</div>
+          <div id="modalStickerList" class="flex flex-wrap gap-2 min-h-[44px] p-2.5 bg-slate-50 rounded-xl border border-slate-200/80"></div>
+        </div>
+        <div>
+          <label for="modalNoteInput" class="block text-xs font-bold text-slate-700 mb-1.5">予定・メモ</label>
+          <textarea id="modalNoteInput" rows="3" placeholder="例：10:00 打ち合わせ / 稼働 120km" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"></textarea>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+        <button onclick="closeDayModal()" class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-200 rounded-xl transition">キャンセル</button>
+        <button onclick="saveDayModal()" class="px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- バックアップ・復元モーダル -->
+  <div id="backupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <h3 class="text-base font-extrabold text-slate-900">データの保存・復元</h3>
+        <button onclick="closeBackupModal()" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 flex flex-col gap-3">
+        <p class="text-xs text-slate-600 leading-relaxed">
+          カレンダーの予定・貼ったステッカー・マイ画像・GAS連携URLをJSONファイルとして書き出し・復元できます。
+        </p>
+        <button onclick="exportData()" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition flex items-center justify-center gap-2">
+          バックアップファイルを書き出す (.json)
+        </button>
+        <label class="w-full py-2.5 px-4 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer">
+          バックアップファイルを読み込む (.json)
+          <input type="file" accept=".json" class="hidden" onchange="importData(event)">
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- 今月クリア確認モーダル -->
+  <div id="clearConfirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-5 flex flex-col gap-4">
+      <h3 class="text-base font-extrabold text-slate-900">今月のステッカーをクリアしますか？</h3>
+      <p class="text-xs text-slate-600 leading-relaxed">表示中の月に貼られたステッカーのみを削除します（予定メモは残ります）。</p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeClearConfirmModal()" class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl">キャンセル</button>
+        <button onclick="executeClearMonth()" class="px-4 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl">クリアする</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-lg transition-opacity duration-200">
+    通知メッセージ
+  </div>
+
+  <script>
+    // 標準内蔵ステッカー（業務・現場アプリ連携アイコンを強化）
+    const BUILTIN_STICKERS = [
+      // 業務・現場
+      { id: 'w_truck', category: 'work', type: 'emoji', content: '🚚', label: '稼働・配達' },
+      { id: 'w_kyt', category: 'work', type: 'emoji', content: '🛡️', label: 'KYT完了' },
+      { id: 'w_pkg', category: 'work', type: 'emoji', content: '📦', label: '配達完了' },
+      { id: 'w_check', category: 'work', type: 'emoji', content: '✅', label: '完了' },
+      { id: 'w_money', category: 'work', type: 'emoji', content: '💰', label: '入金・売上' },
+      { id: 'w_doc', category: 'work', type: 'emoji', content: '📄', label: '帳票・書類' },
+      { id: 'w_meet', category: 'work', type: 'emoji', content: '💻', label: 'オンライン会議' },
+      { id: 'w_deadline', category: 'work', type: 'emoji', content: '🚨', label: '締切・重要' },
+      // 制作・音楽
+      { id: 'c_video', category: 'creative', type: 'emoji', content: '🎬', label: '動画制作' },
+      { id: 'c_music', category: 'creative', type: 'emoji', content: '🎵', label: '音楽・弾き語り' },
+      { id: 'c_star', category: 'creative', type: 'emoji', content: '⭐', label: '注目・記念' },
+      { id: 'c_sparkles', category: 'creative', type: 'emoji', content: '✨', label: 'リリース・公開' },
+      { id: 'c_santa', category: 'creative', type: 'emoji', content: '🎅', label: 'クリスマス' },
+      { id: 'c_gift', category: 'creative', type: 'emoji', content: '🎁', label: 'イベント' },
+      // 暮らし・気分
+      { id: 'l_rest', category: 'life', type: 'emoji', content: '☕', label: '休憩・カフェ' },
+      { id: 'l_off', category: 'life', type: 'emoji', content: '🌿', label: 'お休み' },
+      { id: 'l_heart', category: 'life', type: 'emoji', content: '❤️', label: 'お気に入り' },
+      { id: 'l_fire', category: 'life', type: 'emoji', content: '🔥', label: '集中・全力' },
+      { id: 'l_sun', category: 'life', type: 'emoji', content: '☀️', label: '快調' },
+      { id: 'l_moon', category: 'life', type: 'emoji', content: '🌙', label: '夜作業' },
+    ];
+
+    // スプレッドシートに追加する doGet() テンプレート（River130 運行記録簿フォーマット対応）
+    const GAS_DOGET_TEMPLATE = `// StickerCal Pro 連携用：スプレッドシート読込エンドポイント
+function doGet(e) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName("運行記録簿") || ss.getActiveSheet();
+    var values = sheet.getDataRange().getValues();
+    var records = [];
+
+    // 2行目以降を走査（A列: 記録日, N列: 走行距離, P列: 配達完了個数）
+    for (var i = 1; i < values.length; i++) {
+      var row = values[i];
+      var rawDate = row[0];
+      if (!rawDate) continue;
+
+      var dateStr = (rawDate instanceof Date)
+        ? Utilities.formatDate(rawDate, "Asia/Tokyo", "yyyy-MM-dd")
+        : String(rawDate).slice(0, 10).replace(/\\//g, "-");
+
+      var distance = row[13] ? row[13] + "km" : "";
+      var delivered = row[15] ? "配達" + row[15] + "個" : "";
+      var noteParts = ["稼働完了", distance, delivered].filter(Boolean);
+
+      records.push({
+        date: dateStr,
+        sticker: "🚚",
+        label: "稼働完了（自動同期）",
+        note: noteParts.join(" / "),
+        syncKey: "run_" + dateStr
+      });
+    }
+
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: "success", records: records }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: "error", message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}`;
+
+    const STORAGE_KEY = 'stickercal_pro_data_v1';
+
+    let state = {
+      currentYear: new Date().getFullYear(),
+      currentMonth: new Date().getMonth(),
+      selectedSticker: null,
+      stickerSize: 'md',
+      activeTab: 'all',
+      theme: 'light',
+      gasUrl: '',
+      lastSyncAt: '',
+      customStickers: [],
+      dayData: {}
+    };
+
+    let activeModalDateKey = null;
+
+    function init() {
+      loadFromStorage();
+      applyTheme(state.theme || 'light');
+      updateSyncUI();
+      handleUrlParams(); // URLパラメータ経由の自動記録を処理
+      renderPalette();
+      renderCalendar();
+
+      // 連携モーダルの日付入力に今日をセット
+      const paramDate = document.getElementById('paramDateInput');
+      if (paramDate) {
+        const now = new Date();
+        paramDate.value = formatDateKey(now.getFullYear(), now.getMonth(), now.getDate());
+      }
+    }
+
+    // ===== URLパラメータ自動スタンプ処理 =====
+    function handleUrlParams() {
+      const params = new URLSearchParams(window.location.search);
+      const dateParam = params.get('date');
+      const stickerParam = params.get('sticker');
+      const noteParam = params.get('note');
+      const sizeParam = params.get('size') || 'md';
+
+      if (!dateParam || !/^\d{4}-\d{2}-\d{2}$/.test(dateParam)) return;
+
+      const [y, m] = dateParam.split('-').map(Number);
+      state.currentYear = y;
+      state.currentMonth = m - 1;
+
+      if (!state.dayData[dateParam]) {
+        state.dayData[dateParam] = { note: '', stickers: [] };
+      }
+
+      let updated = false;
+      if (stickerParam) {
+        const found = BUILTIN_STICKERS.find(s => s.content === stickerParam || s.label === stickerParam);
+        const content = found ? found.content : stickerParam;
+        const label = found ? found.label : (noteParam || '連携スタンプ');
+        const syncKey = `url_${dateParam}_${content}_${label}`;
+        const exists = state.dayData[dateParam].stickers.some(s => s.syncKey === syncKey);
+        if (!exists) {
+          state.dayData[dateParam].stickers.push({
+            uid: 'st_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            type: 'emoji',
+            content: content,
+            label: label,
+            size: ['sm', 'md', 'lg'].includes(sizeParam) ? sizeParam : 'md',
+            syncKey: syncKey
+          });
+          updated = true;
+        }
+      }
+
+      if (noteParam) {
+        const existingNote = state.dayData[dateParam].note || '';
+        if (!existingNote.includes(noteParam)) {
+          state.dayData[dateParam].note = existingNote ? `${existingNote} / ${noteParam}` : noteParam;
+          updated = true;
+        }
+      }
+
+      if (updated) {
+        saveToStorage();
+        showToast(`連携記録を反映しました（${dateParam}）`);
+      }
+
+      // 同じURLでリロードしても重複実行しないよう履歴を整理
+      try {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      } catch (e) {}
+    }
+
+    // ===== GASスプレッドシート同期 =====
+    function updateSyncUI() {
+      const input = document.getElementById('gasUrlInput');
+      if (input) input.value = state.gasUrl || '';
+      const label = document.getElementById('lastSyncLabel');
+      if (label) label.textContent = state.lastSyncAt ? `最終同期: ${state.lastSyncAt}` : '未同期';
+    }
+
+    function saveGasUrl() {
+      const url = document.getElementById('gasUrlInput').value.trim();
+      state.gasUrl = url;
+      saveToStorage();
+      showToast(url ? 'GAS連携URLを保存しました' : 'GAS連携URLをクリアしました');
+    }
+
+    async function syncFromGAS(isQuick) {
+      const url = (document.getElementById('gasUrlInput')?.value.trim()) || state.gasUrl;
+      if (!url) {
+        openIntegrationModal();
+        showToast('先にGASウェブアプリURLを入力・保存してください');
+        return;
+      }
+      state.gasUrl = url;
+      saveToStorage();
+
+      showToast('スプレッドシートから読み込み中...');
+      try {
+        const res = await fetch(url, { method: 'GET' });
+        const json = await res.json();
+        const records = Array.isArray(json) ? json : (json.records || []);
+
+        if (!records.length) {
+          showToast('同期対象のデータが見つかりませんでした');
+          return;
+        }
+
+        let addedCount = 0;
+        records.forEach(rec => {
+          if (!rec.date || !/^\d{4}-\d{2}-\d{2}$/.test(rec.date)) return;
+          if (!state.dayData[rec.date]) {
+            state.dayData[rec.date] = { note: '', stickers: [] };
+          }
+          const stickerContent = rec.sticker || '🚚';
+          const stickerLabel = rec.label || '自動同期';
+          const syncKey = rec.syncKey || `gas_${rec.date}_${stickerContent}`;
+          const alreadyExists = state.dayData[rec.date].stickers.some(s => s.syncKey === syncKey);
+
+          if (!alreadyExists) {
+            state.dayData[rec.date].stickers.push({
+              uid: 'st_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              type: 'emoji',
+              content: stickerContent,
+              label: stickerLabel,
+              size: 'md',
+              syncKey: syncKey
+            });
+            addedCount++;
+          }
+
+          if (rec.note) {
+            const curNote = state.dayData[rec.date].note || '';
+            if (!curNote.includes(rec.note)) {
+              state.dayData[rec.date].note = curNote ? `${curNote} / ${rec.note}` : rec.note;
+            }
+          }
+        });
+
+        const now = new Date();
+        state.lastSyncAt = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        saveToStorage();
+        updateSyncUI();
+        renderCalendar();
+        showToast(`同期完了！新規 ${addedCount} 件を自動スタンプしました`);
+        if (!isQuick) closeIntegrationModal();
+      } catch (err) {
+        console.error('GAS同期エラー:', err);
+        showToast('同期に失敗しました。GASが「全員」公開＆doGet対応か確認してください。');
+      }
+    }
+
+    function copyTextToClipboard(text, successMsg) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(successMsg);
+      } catch (e) {
+        showToast('コピーに失敗しました');
+      }
+    }
+
+    function copyGasDoGetCode() {
+      copyTextToClipboard(GAS_DOGET_TEMPLATE, 'doGetコードをコピーしました！Apps Scriptに貼ってください');
+    }
+
+    function buildParamUrl() {
+      const date = document.getElementById('paramDateInput').value;
+      const sticker = document.getElementById('paramStickerInput').value;
+      const note = document.getElementById('paramNoteInput').value.trim();
+      const base = window.location.href.split('?')[0];
+      const q = new URLSearchParams();
+      if (date) q.set('date', date);
+      if (sticker) q.set('sticker', sticker);
+      if (note) q.set('note', note);
+      return `${base}?${q.toString()}`;
+    }
+
+    function generateAndCopyParamUrl() {
+      const url = buildParamUrl();
+      copyTextToClipboard(url, '連携URLをコピーしました！他アプリのリンク先に使えます');
+    }
+
+    function testApplyParamLocally() {
+      const date = document.getElementById('paramDateInput').value;
+      const sticker = document.getElementById('paramStickerInput').value;
+      const note = document.getElementById('paramNoteInput').value.trim() || 'テスト連携記録';
+      if (!date) return;
+
+      const [y, m] = date.split('-').map(Number);
+      state.currentYear = y;
+      state.currentMonth = m - 1;
+      if (!state.dayData[date]) state.dayData[date] = { note: '', stickers: [] };
+
+      const found = BUILTIN_STICKERS.find(s => s.content === sticker);
+      state.dayData[date].stickers.push({
+        uid: 'st_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        type: 'emoji',
+        content: sticker,
+        label: found ? found.label : note,
+        size: state.stickerSize
+      });
+      const curNote = state.dayData[date].note || '';
+      if (!curNote.includes(note)) {
+        state.dayData[date].note = curNote ? `${curNote} / ${note}` : note;
+      }
+      saveToStorage();
+      renderCalendar();
+      closeIntegrationModal();
+      showToast(`テスト配置しました（${date}）`);
+    }
+
+    function openIntegrationModal() {
+      updateSyncUI();
+      const m = document.getElementById('integrationModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeIntegrationModal() {
+      const m = document.getElementById('integrationModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    // ===== テーマ管理 =====
+    function applyTheme(theme) {
+      state.theme = theme;
+      const icon = document.getElementById('themeToggleIcon');
+      const label = document.getElementById('themeToggleLabel');
+      if (theme === 'dark') {
+        document.body.classList.add('theme-dark');
+        if (icon) icon.textContent = '☀️';
+        if (label) label.textContent = 'ライト';
+      } else {
+        document.body.classList.remove('theme-dark');
+        if (icon) icon.textContent = '🕯️';
+        if (label) label.textContent = 'ダーク';
+      }
+    }
+
+    function toggleTheme() {
+      const next = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+      saveToStorage();
+      showToast(next === 'dark' ? 'ダークファンタジーモードに切り替えました' : 'ライトモードに切り替えました');
+    }
+
+    // ===== ストレージ =====
+    function loadFromStorage() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed.customStickers) state.customStickers = parsed.customStickers;
+          if (parsed.dayData) state.dayData = parsed.dayData;
+          if (parsed.theme) state.theme = parsed.theme;
+          if (parsed.gasUrl) state.gasUrl = parsed.gasUrl;
+          if (parsed.lastSyncAt) state.lastSyncAt = parsed.lastSyncAt;
+        }
+      } catch (e) {
+        console.error('読込エラー:', e);
+      }
+    }
+
+    function saveToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          customStickers: state.customStickers,
+          dayData: state.dayData,
+          theme: state.theme,
+          gasUrl: state.gasUrl,
+          lastSyncAt: state.lastSyncAt
+        }));
+      } catch (e) {
+        showToast('保存容量の上限に達しました。古い画像を削除してください。');
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+    }
+
+    function formatDateKey(year, month, day) {
+      return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    }
+
+    function getStickerSizeClass(size) {
+      if (size === 'sm') return 'w-6 h-6 text-lg';
+      if (size === 'lg') return 'w-11 h-11 text-3xl';
+      return 'w-8 h-8 text-2xl';
+    }
+
+    // ===== パレット =====
+    function switchStickerTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('.sticker-tab').forEach(btn => {
+        btn.className = btn.dataset.tab === tab
+          ? 'sticker-tab px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-900 text-white whitespace-nowrap transition'
+          : 'sticker-tab px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap transition';
+      });
+      renderPalette();
+    }
+
+    function setStickerSize(size) {
+      state.stickerSize = size;
+      document.querySelectorAll('.size-btn').forEach(btn => {
+        btn.className = btn.dataset.size === size
+          ? 'size-btn px-2 py-1 text-[11px] rounded-lg font-bold bg-indigo-600 text-white'
+          : 'size-btn px-2 py-1 text-[11px] rounded-lg font-bold bg-slate-100 text-slate-600';
+      });
+    }
+
+    function renderPalette() {
+      const palette = document.getElementById('stickerPalette');
+      palette.innerHTML = '';
+      const allStickers = [...state.customStickers, ...BUILTIN_STICKERS];
+      const filtered = state.activeTab === 'all' ? allStickers : allStickers.filter(s => s.category === state.activeTab);
+
+      if (!filtered.length) {
+        palette.innerHTML = `<div class="col-span-full text-center py-6 text-xs text-slate-400">まだステッカーがありません</div>`;
+        return;
+      }
+
+      filtered.forEach(sticker => {
+        const isSelected = state.selectedSticker && state.selectedSticker.id === sticker.id;
+        const btn = document.createElement('div');
+        btn.className = `sticker-item relative aspect-square rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-center cursor-pointer select-none p-1 ${isSelected ? 'sticker-selected' : 'hover:bg-white hover:shadow-sm'}`;
+        btn.title = sticker.label;
+        btn.draggable = true;
+
+        if (sticker.type === 'image') {
+          const img = document.createElement('img');
+          img.src = sticker.content;
+          img.alt = sticker.label;
+          img.className = 'w-full h-full object-contain pointer-events-none';
+          btn.appendChild(img);
+
+          const delBtn = document.createElement('button');
+          delBtn.innerHTML = '×';
+          delBtn.className = 'absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-slate-800 text-white text-[10px] leading-none flex items-center justify-center hover:bg-rose-600';
+          delBtn.onclick = (e) => { e.stopPropagation(); deleteCustomSticker(sticker.id); };
+          btn.appendChild(delBtn);
+        } else {
+          btn.innerHTML = `<span class="text-2xl pointer-events-none">${sticker.content}</span>`;
+        }
+
+        btn.onclick = () => selectSticker(sticker);
+        btn.ondragstart = (e) => {
+          e.dataTransfer.setData('text/plain', JSON.stringify(sticker));
+          selectSticker(sticker);
+        };
+        palette.appendChild(btn);
+      });
+    }
+
+    function selectSticker(sticker) {
+      if (state.selectedSticker && state.selectedSticker.id === sticker.id) {
+        clearSelectedSticker();
+        return;
+      }
+      state.selectedSticker = sticker;
+      document.getElementById('clearSelectionBtn').classList.remove('hidden');
+      document.getElementById('selectedHint').innerHTML = `選択中: <strong class="text-indigo-700">${sticker.label}</strong><br>日付を押すと貼れます！`;
+      renderPalette();
+    }
+
+    function clearSelectedSticker() {
+      state.selectedSticker = null;
+      document.getElementById('clearSelectionBtn').classList.add('hidden');
+      document.getElementById('selectedHint').innerHTML = 'ステッカーを<strong class="text-slate-700">タップして選択</strong>し、日付を押すと貼れます（PCはD&D対応）。';
+      renderPalette();
+    }
+
+    function handleCustomStickerUpload(event) {
+      const files = Array.from(event.target.files);
+      if (!files.length) return;
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 256;
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+              else { w = Math.round((w * maxDim) / h); h = maxDim; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            const newSticker = {
+              id: 'custom_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              category: 'custom',
+              type: 'image',
+              content: canvas.toDataURL('image/png'),
+              label: file.name.replace(/\.[^/.]+$/, '') || 'マイステッカー'
+            };
+            state.customStickers.unshift(newSticker);
+            saveToStorage();
+            switchStickerTab('custom');
+            selectSticker(newSticker);
+            showToast('自作ステッカーを追加しました！');
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+      event.target.value = '';
+    }
+
+    function deleteCustomSticker(id) {
+      state.customStickers = state.customStickers.filter(s => s.id !== id);
+      if (state.selectedSticker && state.selectedSticker.id === id) clearSelectedSticker();
+      saveToStorage();
+      renderPalette();
+      showToast('マイステッカーを削除しました');
+    }
+
+    // ===== カレンダー =====
+    function changeMonth(delta) {
+      state.currentMonth += delta;
+      if (state.currentMonth < 0) { state.currentMonth = 11; state.currentYear--; }
+      else if (state.currentMonth > 11) { state.currentMonth = 0; state.currentYear++; }
+      renderCalendar();
+    }
+
+    function goToToday() {
+      const now = new Date();
+      state.currentYear = now.getFullYear();
+      state.currentMonth = now.getMonth();
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      document.getElementById('currentMonthLabel').textContent = `${state.currentYear}年 ${state.currentMonth + 1}月`;
+      const grid = document.getElementById('calendarGrid');
+      grid.innerHTML = '';
+
+      const firstDay = new Date(state.currentYear, state.currentMonth, 1).getDay();
+      const daysInMonth = new Date(state.currentYear, state.currentMonth + 1, 0).getDate();
+      const today = new Date();
+      const isCurrentMonthToday = today.getFullYear() === state.currentYear && today.getMonth() === state.currentMonth;
+      let monthlyCount = 0;
+
+      for (let i = 0; i < firstDay; i++) {
+        const empty = document.createElement('div');
+        empty.className = 'bg-slate-50/70 day-cell';
+        grid.appendChild(empty);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateKey = formatDateKey(state.currentYear, state.currentMonth, day);
+        const dayOfWeek = (firstDay + day - 1) % 7;
+        const isToday = isCurrentMonthToday && day === today.getDate();
+        const data = state.dayData[dateKey] || { note: '', stickers: [] };
+        monthlyCount += data.stickers.length;
+
+        const cell = document.createElement('div');
+        cell.className = `day-cell bg-white p-1.5 sm:p-2 flex flex-col gap-1 relative cursor-pointer hover:bg-indigo-50/30 ${isToday ? 'bg-indigo-50/20' : ''}`;
+
+        const numRow = document.createElement('div');
+        numRow.className = 'flex items-center justify-between';
+        const numColor = dayOfWeek === 0 ? 'text-rose-500' : dayOfWeek === 6 ? 'text-blue-500' : 'text-slate-700';
+        const numSpan = document.createElement('span');
+        numSpan.className = isToday
+          ? 'w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-extrabold flex items-center justify-center shadow-sm'
+          : `text-xs sm:text-sm font-bold ${numColor}`;
+        numSpan.textContent = day;
+        numRow.appendChild(numSpan);
+        cell.appendChild(numRow);
+
+        if (data.note) {
+          const noteEl = document.createElement('div');
+          noteEl.className = 'text-[10px] sm:text-[11px] leading-tight text-slate-600 bg-slate-100 rounded px-1 py-0.5 truncate';
+          noteEl.textContent = data.note;
+          cell.appendChild(noteEl);
+        }
+
+        const stickerWrap = document.createElement('div');
+        stickerWrap.className = 'flex flex-wrap gap-1 mt-auto pt-1';
+        data.stickers.forEach(st => {
+          const sEl = document.createElement('div');
+          sEl.className = `placed-sticker flex items-center justify-center ${getStickerSizeClass(st.size)}`;
+          sEl.title = `${st.label}（クリックで編集・削除）`;
+          if (st.type === 'image') {
+            const img = document.createElement('img');
+            img.src = st.content;
+            img.alt = st.label;
+            img.className = 'w-full h-full object-contain drop-shadow-sm';
+            sEl.appendChild(img);
+          } else {
+            sEl.textContent = st.content;
+          }
+          stickerWrap.appendChild(sEl);
+        });
+        cell.appendChild(stickerWrap);
+
+        cell.onclick = () => {
+          if (state.selectedSticker) placeStickerOnDate(dateKey, state.selectedSticker, state.stickerSize);
+          else openDayModal(dateKey);
+        };
+        cell.ondragover = (e) => { e.preventDefault(); cell.classList.add('drag-over'); };
+        cell.ondragleave = () => cell.classList.remove('drag-over');
+        cell.ondrop = (e) => {
+          e.preventDefault();
+          cell.classList.remove('drag-over');
+          try {
+            const dropped = JSON.parse(e.dataTransfer.getData('text/plain'));
+            if (dropped && dropped.content) placeStickerOnDate(dateKey, dropped, state.stickerSize);
+          } catch (err) {}
+        };
+        grid.appendChild(cell);
+      }
+      document.getElementById('monthlyStickerCount').textContent = monthlyCount;
+    }
+
+    function placeStickerOnDate(dateKey, sticker, size) {
+      if (!state.dayData[dateKey]) state.dayData[dateKey] = { note: '', stickers: [] };
+      state.dayData[dateKey].stickers.push({
+        uid: 'st_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        type: sticker.type,
+        content: sticker.content,
+        label: sticker.label,
+        size: size || 'md'
+      });
+      saveToStorage();
+      renderCalendar();
+    }
+
+    // ===== モーダル =====
+    function openDayModal(dateKey) {
+      activeModalDateKey = dateKey;
+      const [y, m, d] = dateKey.split('-');
+      document.getElementById('modalDateTitle').textContent = `${y}年${Number(m)}月${Number(d)}日`;
+      const data = state.dayData[dateKey] || { note: '', stickers: [] };
+      document.getElementById('modalNoteInput').value = data.note || '';
+      renderModalStickers(dateKey);
+      const modal = document.getElementById('dayModal');
+      modal.classList.remove('hidden'); modal.classList.add('flex');
+    }
+
+    function renderModalStickers(dateKey) {
+      const list = document.getElementById('modalStickerList');
+      list.innerHTML = '';
+      const data = state.dayData[dateKey] || { stickers: [] };
+      if (!data.stickers.length) {
+        list.innerHTML = `<span class="text-xs text-slate-400">貼られているステッカーはありません</span>`;
+        return;
+      }
+      data.stickers.forEach(st => {
+        const item = document.createElement('button');
+        item.className = 'relative w-12 h-12 rounded-xl border border-slate-200 bg-white hover:border-rose-400 hover:bg-rose-50 flex items-center justify-center p-1 transition group';
+        item.title = 'タップで削除';
+        if (st.type === 'image') {
+          const img = document.createElement('img');
+          img.src = st.content;
+          img.className = 'w-full h-full object-contain';
+          item.appendChild(img);
+        } else {
+          item.innerHTML = `<span class="text-2xl">${st.content}</span>`;
+        }
+        const badge = document.createElement('span');
+        badge.className = 'absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center opacity-0 group-hover:opacity-100 transition';
+        badge.textContent = '×';
+        item.appendChild(badge);
+        item.onclick = () => {
+          state.dayData[dateKey].stickers = state.dayData[dateKey].stickers.filter(s => s.uid !== st.uid);
+          saveToStorage();
+          renderModalStickers(dateKey);
+          renderCalendar();
+        };
+        list.appendChild(item);
+      });
+    }
+
+    function saveDayModal() {
+      if (!activeModalDateKey) return;
+      if (!state.dayData[activeModalDateKey]) state.dayData[activeModalDateKey] = { note: '', stickers: [] };
+      state.dayData[activeModalDateKey].note = document.getElementById('modalNoteInput').value.trim();
+      saveToStorage();
+      renderCalendar();
+      closeDayModal();
+      showToast('予定を保存しました');
+    }
+
+    function closeDayModal() {
+      const m = document.getElementById('dayModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+      activeModalDateKey = null;
+    }
+
+    function confirmClearMonth() {
+      const m = document.getElementById('clearConfirmModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeClearConfirmModal() {
+      const m = document.getElementById('clearConfirmModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+    function executeClearMonth() {
+      const prefix = `${state.currentYear}-${String(state.currentMonth + 1).padStart(2, '0')}-`;
+      Object.keys(state.dayData).forEach(key => {
+        if (key.startsWith(prefix)) state.dayData[key].stickers = [];
+      });
+      saveToStorage();
+      renderCalendar();
+      closeClearConfirmModal();
+      showToast('今月のステッカーをクリアしました');
+    }
+
+    function openBackupModal() {
+      const m = document.getElementById('backupModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeBackupModal() {
+      const m = document.getElementById('backupModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+    function exportData() {
+      const payload = JSON.stringify({
+        customStickers: state.customStickers,
+        dayData: state.dayData,
+        gasUrl: state.gasUrl,
+        theme: state.theme
+      }, null, 2);
+      const blob = new Blob([payload], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `stickercal_pro_backup_${state.currentYear}${String(state.currentMonth + 1).padStart(2, '0')}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('バックアップを書き出しました');
+    }
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed.customStickers) state.customStickers = parsed.customStickers;
+          if (parsed.dayData) state.dayData = parsed.dayData;
+          if (parsed.gasUrl) state.gasUrl = parsed.gasUrl;
+          if (parsed.theme) applyTheme(parsed.theme);
+          saveToStorage();
+          updateSyncUI();
+          renderPalette();
+          renderCalendar();
+          closeBackupModal();
+          showToast('バックアップを復元しました！');
+        } catch (err) {
+          showToast('ファイルの読み込みに失敗しました');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
